@@ -13,7 +13,8 @@ public class MulliganDefs {
         Paris,
         Vancouver,
         London,
-        Houston
+        Houston,
+        HandEditor
     }
 
     private static MulliganRule defaultRule = MulliganRule.London;

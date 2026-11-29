@@ -1593,6 +1593,19 @@ public class PlayerControllerHuman extends PlayerController implements IGameCont
     }
 
     @Override
+    public CardCollectionView chooseHandEditorCards(final CardCollectionView deck, final int count) {
+        tempShowCards(deck);
+        final GameEntityViewMap<Card, CardView> cache = GameEntityView.getMap(deck);
+        final List<CardView> views = getGui().many(
+                localizer.getMessage("lblHandEditorChoose", String.valueOf(count)),
+                localizer.getMessage("lblHandEditorOpeningHand"), count, count, cache.getTrackableKeys(), null);
+        endTempShowCards();
+        final CardCollection chosen = new CardCollection();
+        cache.addToList(views, chosen);
+        return chosen;
+    }
+
+    @Override
     public CardCollectionView tuckCardsViaMulligan(CardCollectionView hand, int cardsToReturn) {
         final InputLondonMulligan inp = new InputLondonMulligan(this, player, cardsToReturn);
         inp.showAndWait();

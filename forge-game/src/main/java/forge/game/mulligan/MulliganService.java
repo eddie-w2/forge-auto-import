@@ -57,6 +57,9 @@ public class MulliganService {
                 case Houston:
                     mulligan = new HoustonMulligan(player, firstMullFree);
                     break;
+                case HandEditor:
+                    mulligan = new HandEditorMulligan(player, firstMullFree);
+                    break;
                 default:
                     mulligan = new VancouverMulligan(player, firstMullFree);
                     break;

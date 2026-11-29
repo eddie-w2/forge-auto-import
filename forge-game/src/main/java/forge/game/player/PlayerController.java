@@ -309,6 +309,18 @@ public abstract class PlayerController {
     public abstract boolean mulliganKeepHand(Player player, int cardsToReturn);
     public abstract CardCollectionView tuckCardsViaMulligan(CardCollectionView hand, int cardsToReturn);
 
+    /** Hand Editor mulligan: choose exactly {@code count} cards out of {@code deck} for the opening hand (default: first ones). */
+    public CardCollectionView chooseHandEditorCards(CardCollectionView deck, int count) {
+        final CardCollection chosen = new CardCollection();
+        for (final Card c : deck) {
+            if (chosen.size() >= count) {
+                break;
+            }
+            chosen.add(c);
+        }
+        return chosen;
+    }
+
     public abstract List<SpellAbility> chooseSpellAbilityToPlay();
     public abstract boolean playChosenSpellAbility(SpellAbility sa);
 
