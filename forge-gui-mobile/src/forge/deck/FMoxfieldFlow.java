@@ -44,23 +44,50 @@ public final class FMoxfieldFlow {
             }
             switch (choice) {
             case 0 -> chooseAndImport(linked, onChanged);
-            case 1 -> refreshAll(onChanged);
+            case 1 -> refreshAll(linked, onChanged);
             case 2 -> askForProfile(() -> show(onChanged));
             default -> { }
             }
         });
     }
 
-    /** One-tap refresh of every saved Moxfield deck. */
-    public static void refreshAll(final Runnable onChanged) {
+    /** One-tap refresh: re-downloads every linked deck and imports public profile decks that are not imported yet. */
+    public static void refreshAll(final String username, final Runnable onChanged) {
         final Localizer loc = Forge.getLocalizer();
-        if (DeckUrlLoader.getMoxfieldDecks().isEmpty()) {
-            FOptionPane.showMessageDialog(loc.getMessage("lblMoxfieldNothingToRefresh"), loc.getMessage("lblMoxfieldDecks"));
-            return;
-        }
         LoadingOverlay.runBackgroundTask(loc.getMessage("lblMoxfieldRefreshAll"), () -> {
-            final DeckUrlLoader.BatchResult result = DeckUrlLoader.refreshMoxfieldDecks();
-            FThreads.invokeInEdtLater(() -> report(result, onChanged));
+            final Set<String> linkedUrls = new HashSet<>();
+            for (final Deck saved : DeckUrlLoader.getMoxfieldDecks()) {
+                linkedUrls.add(saved.getSourceUrl());
+            }
+            List<DeckSummary> profileDecks = new ArrayList<>();
+            String profileError = null;
+            try {
+                profileDecks = MoxfieldProfile.listPublicDecks(username);
+            } catch (final Exception ex) {
+                profileError = String.valueOf(ex.getMessage()); //still refresh what is already linked
+            }
+            final DeckUrlLoader.BatchResult refreshed = DeckUrlLoader.refreshMoxfieldDecks();
+            final List<DeckSummary> fresh = new ArrayList<>();
+            for (final DeckSummary d : profileDecks) {
+                if (linkedUrls.stream().noneMatch(u -> u != null && u.contains(d.publicId()))) {
+                    fresh.add(d);
+                }
+            }
+            final DeckUrlLoader.BatchResult added = DeckUrlLoader.importMoxfieldDecks(fresh);
+            final StringBuilder msg = new StringBuilder(loc.getMessage("lblMoxfieldRefreshResult",
+                    String.valueOf(refreshed.succeeded().size()), String.valueOf(added.succeeded().size()),
+                    String.valueOf(refreshed.failed().size() + added.failed().size())));
+            refreshed.failed().forEach((deck, error) -> msg.append('\n').append(deck).append(": ").append(error));
+            added.failed().forEach((deck, error) -> msg.append('\n').append(deck).append(": ").append(error));
+            if (profileError != null) {
+                msg.append("\n").append(profileError);
+            }
+            FThreads.invokeInEdtLater(() -> {
+                FOptionPane.showMessageDialog(msg.toString(), loc.getMessage("lblMoxfieldDecks"));
+                if (onChanged != null) {
+                    onChanged.run();
+                }
+            });
         });
     }
 
