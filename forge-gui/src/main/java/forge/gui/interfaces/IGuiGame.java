@@ -19,6 +19,7 @@ import forge.gamemodes.match.Selection;
 import forge.gamemodes.match.YieldUpdate;
 import forge.gamemodes.match.input.InputConfirm;
 import forge.gamemodes.net.DeltaPacket;
+import forge.gui.FThreads;
 import forge.gui.GuiBase;
 import forge.gui.control.PlaybackSpeed;
 import forge.interfaces.IGameController;
@@ -40,6 +41,7 @@ import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 
 public interface IGuiGame {
+    int PLANAR_DICE_RESULT_TIMEOUT_MS = 1000;
 
     record OrderResult<T>(List<T> ordered, boolean rememberDecision) implements Serializable {}
 
@@ -105,9 +107,6 @@ public interface IGuiGame {
 
     default void updatePlayerControl() {}
 
-    default void enableOverlay() {}
-    default void disableOverlay() {}
-
     void finishGame();
 
     default void showManaPool(PlayerView player) {}
@@ -163,6 +162,12 @@ public interface IGuiGame {
     }
     void message(String message, String title);
 
+    /** Shows a planar die result and returns after the dialog is dismissed. */
+    default boolean showPlanarDiceResult(CardView source, String message, String title) {
+        message(message, title);
+        return true;
+    }
+
     default void showErrorDialog(final String message) {
         showErrorDialog(message, "Error");
     }
@@ -184,6 +189,19 @@ public interface IGuiGame {
         return confirm(c, question, true, InputConfirm.defaultOptions);
     }
     boolean confirm(CardView c, String question, boolean defaultIsYes, List<String> options);
+
+    /** Blocking confirmation showing the host card together with every affected card. */
+    default boolean confirmWithCards(CardView host, List<CardView> affected, String question, boolean defaultIsYes, List<String> options) {
+        return confirm(host, question, defaultIsYes, options);
+    }
+
+    /**
+     * Opens a view of the affected cards for a confirmation that is answered with the prompt buttons.
+     * Calling it again while the view is open must not undo the player hiding it.
+     */
+    default void showAffectedCards(PlayerView owner, CardView host, List<CardView> affected, String question) { }
+
+    default void hideAffectedCards() { }
 
     // returned Object will never be null
     default <T> List<T> getChoices(final String message, final int min, final int max, final List<T> choices) {
@@ -323,6 +341,18 @@ public interface IGuiGame {
      * @param packet the delta packet containing changes
      */
     default void applyDelta(DeltaPacket packet) {}
+
+    /**
+     * Runs input work on the thread that takes this player's answers, so a redraw and an
+     * answer never run at the same time: the EDT, or a remote player's own input thread.
+     */
+    default void invokeInInputThread(final Runnable proc) {
+        FThreads.invokeInEdtLater(proc);
+    }
+
+    default void invokeInInputThreadNowOrLater(final Runnable proc) {
+        FThreads.invokeInEdtNowOrLater(proc);
+    }
 
     /**
      * Blocks the game thread until a synchronized input is done. Answers normally arrive on

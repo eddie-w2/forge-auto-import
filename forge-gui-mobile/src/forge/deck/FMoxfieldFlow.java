@@ -117,7 +117,18 @@ public final class FMoxfieldFlow {
                     }
                 }
                 GuiChoose.getChoices(loc.getMessage("lblMoxfieldDecks"), 0, decks.size(), decks, preselected, null,
-                        picked -> importPicked(picked, onChanged));
+                        picked -> {
+                            //already-imported decks are pre-ticked for display only; import just the newly ticked ones
+                            final List<DeckSummary> added = new ArrayList<>();
+                            if (picked != null) {
+                                for (final DeckSummary d : picked) {
+                                    if (!preselected.contains(d)) {
+                                        added.add(d);
+                                    }
+                                }
+                            }
+                            importPicked(added, onChanged);
+                        });
             });
         });
     }

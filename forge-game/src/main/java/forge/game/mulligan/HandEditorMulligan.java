@@ -25,8 +25,13 @@ public class HandEditorMulligan extends LondonMulligan {
         if (handSize == 0) {
             return;
         }
-        final CardCollection deck = new CardCollection(hand);
-        deck.addAll(player.getCardsIn(ZoneType.Library));
+        final CardCollection unsorted = new CardCollection(hand);
+        unsorted.addAll(player.getCardsIn(ZoneType.Library));
+        final java.util.List<Card> byName = new java.util.ArrayList<>();
+        unsorted.forEach(byName::add);
+        byName.sort(java.util.Comparator.comparing((Card c) -> c.getName(), String.CASE_INSENSITIVE_ORDER)
+                .thenComparingInt(Card::getId));
+        final CardCollection deck = new CardCollection(byName); //alphabetical, so the picker is not in deck order
 
         final CardCollectionView picked = player.getController().chooseHandEditorCards(deck, handSize);
         final CardCollection chosen = new CardCollection();
